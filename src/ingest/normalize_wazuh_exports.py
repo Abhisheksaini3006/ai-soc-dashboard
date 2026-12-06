@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw"
 OUTPUT = ROOT / "data" / "interim" / "wazuh_events_normalized.csv"
 SESSIONS_FILE = ROOT / "labels" / "sessions.csv"
