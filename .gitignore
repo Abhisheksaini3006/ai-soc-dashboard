@@ -1,0 +1,15 @@
+data/
+labels/
+evidence/
+reports/
+*.csv
+*.log
+*.pcap*
+*.evtx
+*.pdf
+.env*
+*.pem
+*.key
+.venv/
+__pycache__/
+*.py[cod]

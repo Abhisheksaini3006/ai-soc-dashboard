@@ -1,0 +1,13 @@
+{
+  "reference_sessions": [
+    "reference"
+  ],
+  "holdout_sessions": [
+    "holdout"
+  ],
+  "rule_review_min_level": 7,
+  "forest_trees": 40,
+  "forest_sample_size": 128,
+  "forest_seed": 42,
+  "reference_quantile": 0.9
+}
