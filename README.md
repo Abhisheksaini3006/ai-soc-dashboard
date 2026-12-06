@@ -1,29 +1,77 @@
 # AI-Assisted SOC Dashboard
 
-Review Wazuh CSV alerts locally. The dashboard ranks alerts by rule severity and Isolation Forest anomaly scores, groups related events, and lets analysts search the underlying evidence. Priority scores guide review. They do not establish that an attack occurred.
+**Threat detection and investigation for Wazuh alert exports**
 
-## Project layout
+This local dashboard helps security operations center (SOC) analysts decide which alerts to investigate first. It combines Wazuh rule severity with an Isolation Forest anomaly score and the rarity of each alert pattern. Analysts can inspect the evidence behind a ranking, group related events, and compare three ways to prioritize the same queue.
 
-- `src/app.py` serves the local dashboard in `src/dashboard/`.
-- `src/ingest/` normalizes Wazuh exports.
-- `src/detection/` builds features and scores alerts.
-- `src/evaluation/` exports results and compares rankings.
-- `config/` holds experiment settings.
-- `tests/` contains synthetic tests.
+**Python 3.10+** · **Standard library only** · **Offline CSV analysis**
 
-## Run locally
+## Quick start
 
-Use Python 3.10 or later. Only the standard library is required.
+Clone the repository with an account that has access, or download the ZIP and open the extracted folder. On Linux or macOS, run the following from the project root.
 
-1. Create `data/raw/` and add non-overlapping Wazuh CSV exports. Include `timestamp`, `agent.name`, `rule.id`, `rule.level` and `rule.description`. Optional fields include `event_id` and `full_log`.
-2. Run `bash run_demo.sh` from the repository root.
-3. Open http://127.0.0.1:8765 and press Ctrl+C in the terminal when finished.
+```bash
+mkdir -p data/raw
+# Place your Wazuh CSV exports in data/raw/ before starting.
+bash run_demo.sh
+```
 
-Keep the server on localhost. The dashboard displays raw evidence. Exports, session labels and generated results stay local and are excluded from Git.
+Open [the dashboard](http://127.0.0.1:8765). Press **Ctrl+C** to stop the server. Restart the launcher after changing the input files.
 
-## Evaluate rankings
+<details>
+<summary><strong>Try it without private logs</strong></summary>
 
-For a held-out comparison, name the exports `reference_alerts.csv` and `holdout_alerts.csv`. Create `labels/sessions.csv` with these rows before running the demo.
+In a fresh checkout, run this example from the project root. It creates 40 routine events and one failed login. The script uses exclusive file creation to protect existing files.
+
+```bash
+mkdir -p data/raw
+python3 - <<'PY'
+import csv
+
+with open('data/raw/demo.csv', 'x', newline='') as output:
+    writer = csv.writer(output)
+    writer.writerow(['timestamp', 'agent.name', 'rule.id', 'rule.level', 'rule.description', 'event_id'])
+    for second in range(40):
+        writer.writerow([f'2025-01-01T12:00:{second:02d}Z', 'endpoint-01', 1001, 3, 'Session opened', 4624])
+    writer.writerow(['2025-01-01T12:01:00Z', 'endpoint-01', 1002, 8, 'Failed login', 4625])
+PY
+bash run_demo.sh
+```
+
+Search for **4625** to find the failed login. Compare its severity and rarity with the routine events. A single failed login is a lead for review. It does not establish an intrusion. Move `demo.csv` out of the input folder before analyzing real exports.
+
+</details>
+
+## Investigate an alert
+
+1. **Review the queue.** Filter by host or priority band and inspect the explanation attached to a high-ranking alert.
+2. **Check related activity.** The dashboard groups events by agent, session, and rule description in fixed ten-minute windows. A cluster may contain unrelated activity, and events across a window boundary may appear separately.
+3. **Trace the evidence.** Search for a rule ID, event ID, account, or process. The search returns up to six matching records. Use the source filename and row number in the ranked export to check the original evidence.
+
+## How priority is calculated
+
+| Signal | Weight | Meaning |
+| --- | ---: | --- |
+| Wazuh severity | 50% | Rule level divided by 16, capped at 1 |
+| Isolation Forest | 30% | How unusual the alert appears relative to the reference data |
+| Pattern rarity | 20% | How infrequently the rule ID and description occur relative to the most common values |
+
+The dashboard multiplies the weighted sum by 100 and rounds to one decimal place. Scores of **65 or higher** appear under **Review first**, scores from **40 to below 65** under **Review**, and scores **below 40** under **Lower priority**.
+
+For example, a level 8 alert with an anomaly score of 0.80 and rarity of 0.90 receives a priority of **67.0**. This score indicates review order. It does not estimate the probability of an attack.
+
+## Data and privacy
+
+Use non-overlapping CSV exports with headers. Include `timestamp`, `agent.name`, `rule.id`, `rule.level`, and `rule.description`. Optional fields such as `event_id`, `user.name`, `process.name`, and `full_log` provide investigation context. The normalizer preserves displayed timestamps and leaves UTC blank when the export omits it.
+
+The server binds to localhost by default. Keep it local because the interface can display raw evidence. Git ignores the data, labels, evidence, and reports directories. Review any files you share separately for hostnames, usernames, addresses, and credentials.
+
+## Compare ranking methods
+
+The interactive dashboard scores the current capture against itself. For a separate evaluation, fit the model on reference sessions and rank unseen holdout sessions using Wazuh severity, Isolation Forest, and the hybrid score.
+
+1. Start with two independent exports in `data/raw/` named `reference_alerts.csv` and `holdout_alerts.csv`. Keep unrelated CSVs outside this folder.
+2. Create `labels/sessions.csv` with the following contents. For other session IDs, update [the evaluation settings](config/day2_baselines.json) and use the session ID followed by an underscore in each filename.
 
 ```csv
 session_id,label
@@ -31,13 +79,29 @@ reference,review
 holdout,review
 ```
 
-Adjust `config/day2_baselines.json` for other session IDs. Run these commands after normalization.
+3. Run the comparison from the project root.
 
 ```bash
+python3 src/ingest/normalize_wazuh_exports.py
 python3 src/evaluation/day2_baselines.py
 python3 src/evaluation/day3_ranking.py
 ```
 
-Inspect ranked alerts in `data/processed/` and queue overlap in `reports/metrics/`. The dashboard scores the loaded capture against itself. The evaluation fits on reference sessions and ranks separate holdout sessions. Unverified labels cannot establish accuracy.
+| Output | What to inspect |
+| --- | --- |
+| `data/processed/wazuh_triage_ranked.csv` | Dashboard scores and source references generated by the launcher |
+| `data/processed/wazuh_alert_clusters.csv` | Groups of related alerts generated by the launcher |
+| `data/processed/day3_holdout_rankings.csv` | Each held-out alert's rank under all three methods |
+| `reports/metrics/day3_ranking.json` | Review queue sizes and overlap among the top 20 alerts |
 
-Run the synthetic unit tests without any private data using `python3 -m unittest discover -s tests -v`.
+Queue overlap shows where methods agree. Measuring precision, recall, or false-positive reduction requires independently verified labels. The provisional `review` label cannot support those claims.
+
+## Development
+
+[Ingestion](src/ingest/) prepares the records. [Detection](src/detection/) builds features and scores alerts. [The Python server](src/app.py) serves the [dashboard](src/dashboard/), while [evaluation scripts](src/evaluation/) generate exports and compare rankings.
+
+Run the [unit tests](tests/) without Wazuh or private data.
+
+```bash
+python3 -m unittest discover -s tests -v
+```
