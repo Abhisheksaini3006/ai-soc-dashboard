@@ -3,9 +3,10 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-from day2_baselines import CONFIG, EVIDENCE, compare, wazuh_baseline
-from normalize_wazuh_exports import session_for, unmatched
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from evaluation.day2_baselines import CONFIG, EVIDENCE, compare, wazuh_baseline
+from ingest.normalize_wazuh_exports import session_for, unmatched
 
 
 def event(session, level="3", rule="10", record="1"):
