@@ -2,8 +2,9 @@ import sys
 import unittest
 from pathlib import Path
 
-from hybrid import priority_score, triage_band
-from day3_ranking import evaluate
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from detection.hybrid import priority_score, triage_band
+from evaluation.day3_ranking import evaluate
 
 
 def alert(record, level, anomaly, rarity):
