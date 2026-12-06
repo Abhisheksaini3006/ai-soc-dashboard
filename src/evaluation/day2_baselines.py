@@ -6,12 +6,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-from alert_features import AlertFeatures
-from isolation_forest import fit_forest, score_forest
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from detection.alert_features import AlertFeatures
+from detection.isolation_forest import fit_forest, score_forest
 
 INPUT = ROOT / "data/interim/wazuh_events_normalized.csv"
-CONFIG = ROOT / "day2_baselines.json"
+CONFIG = ROOT / "config/day2_baselines.json"
 SCORES = ROOT / "data/processed/day2_baseline_scores.csv"
 SUMMARY = ROOT / "reports/metrics/day2_baselines.json"
 EVIDENCE = ("source_file", "source_record", "session_id", "agent_name", "timestamp_display",
