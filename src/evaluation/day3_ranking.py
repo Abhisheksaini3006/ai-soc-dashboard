@@ -6,10 +6,11 @@ from collections import Counter
 from itertools import combinations
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
 
-from hybrid import REVIEW, REVIEW_FIRST, priority_score, triage_band
-from day2_baselines import CONFIG, INPUT, compare
+from detection.hybrid import REVIEW, REVIEW_FIRST, priority_score, triage_band
+from evaluation.day2_baselines import CONFIG, INPUT, compare
 
 RANKINGS = ROOT / "data/processed/day3_holdout_rankings.csv"
 RESULTS = ROOT / "reports/metrics/day3_ranking.json"
