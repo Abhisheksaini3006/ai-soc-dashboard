@@ -1,4 +1,4 @@
-"""Local SOC alert triage dashboard. Start with: python3 app.py"""
+"""Local SOC alert triage dashboard. Start with: python3 src/app.py"""
 from __future__ import annotations
 import csv, json, math, os, re
 from collections import Counter, defaultdict
@@ -6,13 +6,13 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-from isolation_forest import fit_scores
-from alert_features import AlertFeatures
-from hybrid import priority_score, triage_band
+from detection.isolation_forest import fit_scores
+from detection.alert_features import AlertFeatures
+from detection.hybrid import priority_score, triage_band
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data/interim/wazuh_events_normalized.csv'
-HTML = ROOT / 'index.html'
+HTML = ROOT / 'src/dashboard/index.html'
 HOST = os.environ.get('SOC_DASHBOARD_HOST', '127.0.0.1')
 PORT = int(os.environ.get('SOC_DASHBOARD_PORT', '8765'))
 
