@@ -2,7 +2,8 @@
 from __future__ import annotations
 import csv, json, sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
 from app import EVENTS, CLUSTERS, summary
 
 proc=ROOT/'data/processed'; metrics=ROOT/'reports/metrics'
